@@ -1,0 +1,185 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Phase 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'robertopicen_8262@cieud.edu.mx' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidWorkArea(data) {
+      return data.keys().hasAll([
+          'name', 'code', 'zone', 'responsible', 'active', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'code', 'zone', 'responsible', 'active', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 20 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 60 &&
+        data.responsible is string && data.responsible.size() >= 2 && data.responsible.size() <= 80 &&
+        data.active is bool &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnswer(val) {
+      return val is string && val in ['CUMPLE', 'NO_CUMPLE', 'NA'];
+    }
+
+    function isValidSection(sec) {
+      return sec is map &&
+        sec.keys().hasAll(['q1', 'q2', 'q3', 'observations', 'cumpleCount', 'applicableCount', 'score']) &&
+        sec.keys().hasOnly(['q1', 'q2', 'q3', 'observations', 'cumpleCount', 'applicableCount', 'score']) &&
+        isValidAnswer(sec.q1) &&
+        isValidAnswer(sec.q2) &&
+        isValidAnswer(sec.q3) &&
+        sec.observations is string && sec.observations.size() <= 500 &&
+        sec.cumpleCount is number && sec.cumpleCount >= 0 && sec.cumpleCount <= 3 &&
+        sec.applicableCount is number && sec.applicableCount >= 0 && sec.applicableCount <= 3 &&
+        sec.cumpleCount <= sec.applicableCount &&
+        sec.score is number && sec.score >= 0 && sec.score <= 100;
+    }
+
+    function isValidSignature(sig) {
+      return sig is string &&
+        sig.size() >= 22 &&
+        sig.size() <= 180000 &&
+        sig.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidAudit5S(data) {
+      return data.keys().hasAll([
+          'auditNumber', 'areaId', 'areaName', 'auditorName', 'auditDate', 'shift',
+          'sections', 'totalCumple', 'totalApplicable', 'totalScore', 'classification',
+          'auditorSignature', 'responsibleSignature', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'auditNumber', 'areaId', 'areaName', 'auditorName', 'auditDate', 'shift',
+          'sections', 'totalCumple', 'totalApplicable', 'totalScore', 'classification',
+          'auditorSignature', 'responsibleSignature', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.auditNumber is string && data.auditNumber.size() >= 3 && data.auditNumber.size() <= 32 && data.auditNumber.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.areaId) &&
+        data.areaName is string && data.areaName.size() >= 2 && data.areaName.size() <= 80 &&
+        data.auditorName is string && data.auditorName.size() >= 2 && data.auditorName.size() <= 80 &&
+        data.auditDate is string && data.auditDate.size() == 10 && data.auditDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.shift is string && data.shift in ['Matutino', 'Vespertino', 'Nocturno'] &&
+        data.sections is map &&
+        data.sections.keys().hasAll(['s1', 's2', 's3', 's4', 's5']) &&
+        data.sections.keys().hasOnly(['s1', 's2', 's3', 's4', 's5']) &&
+        isValidSection(data.sections.s1) &&
+        isValidSection(data.sections.s2) &&
+        isValidSection(data.sections.s3) &&
+        isValidSection(data.sections.s4) &&
+        isValidSection(data.sections.s5) &&
+        data.totalCumple is number && data.totalCumple >= 0 && data.totalCumple <= 15 &&
+        data.totalApplicable is number && data.totalApplicable >= 0 && data.totalApplicable <= 15 &&
+        data.totalCumple <= data.totalApplicable &&
+        data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100 &&
+        data.classification is string && data.classification in ['CONFORME', 'OBSERVACIÓN', 'NO CONFORME'] &&
+        isValidSignature(data.auditorSignature) &&
+        isValidSignature(data.responsibleSignature) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: admins ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: workAreas ---
+    match /workAreas/{areaId} {
+      allow get: if isValidId(areaId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if isSignedIn() && (
+        existing().ownerUid == request.auth.uid ||
+        request.auth.token.email == 'robertopicen_8262@cieud.edu.mx'
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(areaId) &&
+        isValidWorkArea(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(areaId) &&
+        isValidWorkArea(incoming()) &&
+        (isOwner(existing().ownerUid) || isAdmin()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'zone', 'responsible', 'active', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(areaId) && (isOwner(existing().ownerUid) || isAdmin());
+    }
+
+    // --- Collection: audits ---
+    match /audits/{auditId} {
+      allow get: if isValidId(auditId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if isSignedIn() && (
+        existing().ownerUid == request.auth.uid ||
+        request.auth.token.email == 'robertopicen_8262@cieud.edu.mx'
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(auditId) &&
+        isValidAudit5S(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/workAreas/$(incoming().areaId)) &&
+        (
+          get(/databases/$(database)/documents/workAreas/$(incoming().areaId)).data.ownerUid == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(auditId) &&
+        isValidAudit5S(incoming()) &&
+        isAdmin() &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(auditId) && (isOwner(existing().ownerUid) || isAdmin());
+    }
+  }
+}

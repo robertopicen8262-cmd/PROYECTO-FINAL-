@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "WorkArea": {
+      "title": "WorkArea",
+      "description": "Industrial bakery workstation or production area registered for 5S audits.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the workstation or production area.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "code": {
+          "type": "string",
+          "description": "Short industrial station code.",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Production line or department zone.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "responsible": {
+          "type": "string",
+          "description": "Default area supervisor or responsible person.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the workstation is active for new audits."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the user who owns this area record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "code",
+        "zone",
+        "responsible",
+        "active",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditSection": {
+      "title": "AuditSection",
+      "description": "Responses and observations for one of the 5S sections.",
+      "type": "object",
+      "properties": {
+        "q1": {
+          "type": "string",
+          "enum": ["CUMPLE", "NO_CUMPLE", "NA"],
+          "maxLength": 16
+        },
+        "q2": {
+          "type": "string",
+          "enum": ["CUMPLE", "NO_CUMPLE", "NA"],
+          "maxLength": 16
+        },
+        "q3": {
+          "type": "string",
+          "enum": ["CUMPLE", "NO_CUMPLE", "NA"],
+          "maxLength": 16
+        },
+        "observations": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "cumpleCount": {
+          "type": "number"
+        },
+        "applicableCount": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "q1",
+        "q2",
+        "q3",
+        "observations",
+        "cumpleCount",
+        "applicableCount",
+        "score"
+      ]
+    },
+    "Audit5S": {
+      "title": "Audit5S",
+      "description": "Complete 5S industrial quality audit record including responses, observations, score, classification, and digital signatures.",
+      "type": "object",
+      "properties": {
+        "auditNumber": {
+          "type": "string",
+          "description": "Unique audit folio number.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "areaId": {
+          "type": "string",
+          "description": "Referenced workAreas document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "areaName": {
+          "type": "string",
+          "description": "Workstation name snapshot at audit time.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "auditorName": {
+          "type": "string",
+          "description": "Name of the auditor performing the inspection.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "auditDate": {
+          "type": "string",
+          "description": "Audit date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "shift": {
+          "type": "string",
+          "description": "Work shift during audit.",
+          "enum": ["Matutino", "Vespertino", "Nocturno"],
+          "maxLength": 20
+        },
+        "sections": {
+          "type": "object",
+          "description": "Map of s1..s5 AuditSection objects."
+        },
+        "totalCumple": {
+          "type": "number",
+          "description": "Total count of CUMPLE responses."
+        },
+        "totalApplicable": {
+          "type": "number",
+          "description": "Total count of applicable responses (excluding N/A)."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Percentage compliance score (0 to 100)."
+        },
+        "classification": {
+          "type": "string",
+          "description": "Compliance classification derived from totalScore.",
+          "enum": ["CONFORME", "OBSERVACIÓN", "NO CONFORME"],
+          "maxLength": 20
+        },
+        "auditorSignature": {
+          "type": "string",
+          "description": "Base64 PNG data URL for auditor signature.",
+          "minLength": 22,
+          "maxLength": 180000
+        },
+        "responsibleSignature": {
+          "type": "string",
+          "description": "Base64 PNG data URL for area responsible signature.",
+          "minLength": 22,
+          "maxLength": 180000
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the authenticated user who created this audit.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "auditNumber",
+        "areaId",
+        "areaName",
+        "auditorName",
+        "auditDate",
+        "shift",
+        "sections",
+        "totalCumple",
+        "totalApplicable",
+        "totalScore",
+        "classification",
+        "auditorSignature",
+        "responsibleSignature",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workAreas/{areaId}": {
+      "schema": {
+        "$ref": "#/entities/WorkArea"
+      },
+      "description": "Industrial bakery workstations and production areas."
+    },
+    "/audits/{auditId}": {
+      "schema": {
+        "$ref": "#/entities/Audit5S"
+      },
+      "description": "Completed 5S industrial audits with section responses, observations, scores, and digital signatures."
+    }
+  }
+}

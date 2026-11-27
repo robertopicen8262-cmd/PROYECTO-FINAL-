@@ -1,0 +1,245 @@
+@if (!store.authReady()) {
+  <div class="flex min-h-screen items-center justify-center bg-[#F4F6F6] p-6">
+    <div class="flex flex-col items-center gap-3 text-center">
+      <div class="h-10 w-10 animate-spin rounded-full border-4 border-[#609191]/30 border-t-[#064545]"></div>
+      <p class="text-sm font-medium text-slate-600">Cargando Sistema de Auditoría 5S...</p>
+    </div>
+  </div>
+} @else if (!store.currentUser()) {
+  <!-- Sign-In Screen -->
+  <div class="flex min-h-screen items-center justify-center bg-[#F4F6F6] p-4 sm:p-8">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="bg-[#609191] px-6 py-5 text-white">
+        <div class="flex items-center gap-3.5">
+          @if (!logoFailed()) {
+            <img
+              src="/assets/images/bakery_5s_logo_1795579315656.jpg"
+              alt="Logo Panificación 5S"
+              referrerpolicy="no-referrer"
+              (error)="logoFailed.set(true)"
+              class="h-14 w-14 rounded-xl bg-white p-1 object-contain shrink-0"
+            />
+          } @else {
+            <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-white text-[#064545] shrink-0">
+              <mat-icon class="!text-[30px] !w-[30px] !h-[30px]">bakery_dining</mat-icon>
+            </div>
+          }
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight">Sistema de Auditoría 5S</h1>
+            <p class="text-xs text-white/90">Lean Manufacturing · Planta Panificadora</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-5 p-6">
+        <p class="text-sm leading-relaxed text-slate-600">
+          Inicia sesión con tu cuenta de Google para realizar inspecciones 5S en estaciones de
+          trabajo, registrar firmas digitales y consultar reportes en tiempo real.
+        </p>
+
+        <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-700">
+          <div class="flex items-center gap-2">
+            <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-[#064545]">check_circle</mat-icon>
+            <span>Checklist completo de las 5S (Seiri a Shitsuke)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-[#064545]">check_circle</mat-icon>
+            <span>Puntuación automática y clasificación de conformidad</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-[#064545]">check_circle</mat-icon>
+            <span>Almacenamiento permanente en Firebase Firestore</span>
+          </div>
+        </div>
+
+        @if (store.authError(); as authErr) {
+          <div class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+            {{ authErr }}
+          </div>
+        }
+
+        <button
+          type="button"
+          (click)="store.signInWithGoogle()"
+          [disabled]="store.isSigningIn()"
+          class="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#064545] px-5 text-sm font-bold text-white transition-colors hover:bg-[#043333] disabled:opacity-60"
+        >
+          <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">login</mat-icon>
+          <span>{{ store.isSigningIn() ? 'Conectando...' : 'Iniciar sesión con Google' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+} @else {
+  <!-- Authenticated Workspace -->
+  <div class="flex min-h-screen bg-[#F4F6F6]">
+    <!-- Mobile/Portrait Overlay -->
+    @if (mobileMenuOpen()) {
+      <button
+        type="button"
+        aria-label="Cerrar menú lateral"
+        class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+        (click)="mobileMenuOpen.set(false)"
+      ></button>
+    }
+
+    <!-- Left Sidebar Navigation -->
+    <aside
+      class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0 shrink-0"
+      [class.-translate-x-full]="!mobileMenuOpen()"
+      [class.translate-x-0]="mobileMenuOpen()"
+    >
+      <!-- Sidebar Brand Header (#609191) -->
+      <div class="flex items-center justify-between bg-[#609191] px-4 py-4 text-white">
+        <div class="flex items-center gap-3 min-w-0">
+          @if (!logoFailed()) {
+            <img
+              src="/assets/images/bakery_5s_logo_1795579315656.jpg"
+              alt="Logo Panificación 5S"
+              referrerpolicy="no-referrer"
+              (error)="logoFailed.set(true)"
+              class="h-10 w-10 rounded-lg bg-white p-0.5 object-contain shrink-0"
+            />
+          } @else {
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#064545] shrink-0">
+              <mat-icon>bakery_dining</mat-icon>
+            </div>
+          }
+          <div class="min-w-0">
+            <p class="truncate text-sm font-extrabold tracking-tight">Auditoría 5S</p>
+            <p class="truncate text-[11px] text-white/85">Planta Panificadora</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="mobileMenuOpen.set(false)"
+          class="rounded-lg p-1 text-white/90 hover:bg-white/15 lg:hidden"
+          aria-label="Cerrar menú"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="h-0.5 w-full wheat-divider"></div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 space-y-1 p-3" aria-label="Módulos del sistema">
+        @for (item of navItems; track item.id) {
+          @let isActive = activeModule() === item.id;
+          <button
+            type="button"
+            (click)="selectModule(item.id)"
+            class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-semibold transition-colors whitespace-nowrap"
+            [class.bg-[#064545]]="isActive"
+            [class.text-white]="isActive"
+            [class.text-slate-700]="!isActive"
+            [class.hover:bg-slate-100]="!isActive"
+          >
+            <mat-icon class="!text-[20px] !w-[20px] !h-[20px] shrink-0">{{ item.icon }}</mat-icon>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+
+      <!-- Subtle Bakery Motif & User Account Footer -->
+      <div class="border-t border-slate-200 bg-slate-50/70 p-3.5">
+        <div class="mb-2.5 flex items-center gap-2.5">
+          <div
+            class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F7F1E5] text-[#C88A32] shrink-0"
+            aria-hidden="true"
+          >
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">bakery_dining</mat-icon>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-bold text-slate-800">
+              {{ store.currentUser()?.displayName || 'Inspector 5S' }}
+            </p>
+            <p class="truncate text-[11px] text-slate-500">
+              {{ store.currentUser()?.email }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="store.logout()"
+          class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap"
+        >
+          <mat-icon class="!text-[16px] !w-[16px] !h-[16px]">logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Compact Mobile/Portrait Header -->
+      <header
+        class="flex items-center justify-between border-b border-slate-200 bg-[#609191] px-4 py-3 text-white lg:hidden"
+      >
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            (click)="mobileMenuOpen.set(true)"
+            class="rounded-lg p-1.5 text-white hover:bg-white/15"
+            aria-label="Abrir menú"
+          >
+            <mat-icon>menu</mat-icon>
+          </button>
+          <span class="text-sm font-extrabold tracking-tight">Sistema de Auditoría 5S</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="selectModule('nueva')"
+          class="inline-flex items-center gap-1 rounded-lg bg-[#064545] px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap"
+        >
+          <mat-icon class="!text-[16px] !w-[16px] !h-[16px]">add</mat-icon>
+          <span>Nueva</span>
+        </button>
+      </header>
+
+      <main class="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6">
+        @if (store.firestoreError(); as fsErr) {
+          <div
+            class="mx-auto mb-4 flex max-w-[1280px] items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900"
+          >
+            <span>Error de sincronización con Firestore: {{ fsErr }}</span>
+            <button
+              type="button"
+              (click)="store.firestoreError.set(null)"
+              class="rounded p-1 hover:bg-red-100"
+            >
+              <mat-icon class="!text-[16px] !w-[16px] !h-[16px]">close</mat-icon>
+            </button>
+          </div>
+        }
+
+        @switch (activeModule()) {
+          @case ('inicio') {
+            <app-dashboard-home
+              (newAuditRequested)="selectModule('nueva')"
+              (viewHistoryRequested)="selectModule('historial')"
+            />
+          }
+          @case ('nueva') {
+            <app-audit-form
+              (viewHistoryRequested)="selectModule('historial')"
+              (goToConfigRequested)="selectModule('configuracion')"
+            />
+          }
+          @case ('historial') {
+            <app-audit-history (newAuditRequested)="selectModule('nueva')" />
+          }
+          @case ('reportes') {
+            <app-audit-reports (newAuditRequested)="selectModule('nueva')" />
+          }
+          @case ('configuracion') {
+            <app-areas-config />
+          }
+        }
+      </main>
+    </div>
+  </div>
+}

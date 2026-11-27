@@ -1,0 +1,6 @@
+{
+  "name": "Sistema de Auditoría 5S",
+  "description": "Sistema web industrial para realizar, registrar, consultar y administrar auditorías 5S en estaciones de trabajo con puntuación automática y firmas digitales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
